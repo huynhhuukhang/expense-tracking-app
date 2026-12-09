@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý chi tiêu</title>
+<style>
+:root {
+  --bg: #f4f6f9; --card: #ffffff; --text: #1b2230; --muted: #667085; --line: #e2e6ee;
+  --inc: #1b7f5c; --inc-bg: #e3f4ec; --exp: #c2410c; --exp-bg: #fdeae0;
+  --accent: #2f5bd8; --accent-text: #ffffff; --danger: #b42318;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151d; --card: #1a2030; --text: #e8ebf3; --muted: #9aa4b8; --line: #2a3246;
+    --inc: #4fcf9f; --inc-bg: #173a2e; --exp: #f59368; --exp-bg: #432316;
+    --accent: #7c9bff; --accent-text: #0e1422; --danger: #ff8f84;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 1040px; margin: 0 auto; padding: 20px 16px 8px;
+}
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+main { max-width: 1040px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 16px; }
+.panel, .card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 16px;
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.card .label { color: var(--muted); font-size: 13px; }
+.card .value { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.inc { color: var(--inc); } .exp { color: var(--exp); }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+input, select, button { font: inherit; }
+input[type=text], input[type=date], input[type=search], select {
+  width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--text);
+}
+input:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.top select { width: auto; min-width: 180px; }
+.formgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; width: 100%; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  flex: 1; margin: 0; text-align: center; padding: 9px 10px; cursor: pointer; color: var(--text);
+  background: var(--bg); user-select: none;
+}
+.seg input:checked + label { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+.actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.btn {
+  padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+  color: var(--text); cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.danger { color: var(--danger); }
+.btn:hover { filter: brightness(.96); }
+#msg { margin: 10px 0 0; min-height: 1.4em; color: var(--danger); font-size: 14px; }
+#msg.okmsg { color: var(--inc); }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.row h2 { margin: 0; }
+.row input[type=search] { max-width: 280px; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.act { white-space: nowrap; text-align: right; }
+tr.editing td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.income { background: var(--inc-bg); color: var(--inc); }
+.badge.expense { background: var(--exp-bg); color: var(--exp); }
+.muted { color: var(--muted); }
+.empty { padding: 24px 0; text-align: center; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+.block { margin-bottom: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(70px, 130px) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 999px; }
+.bar-fill.expense { background: var(--exp); } .bar-fill.income { background: var(--inc); }
+.bar-val { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.mchart { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; }
+.mcol { min-width: 44px; text-align: center; }
+.mbars { height: 150px; display: flex; align-items: flex-end; justify-content: center; gap: 4px; border-bottom: 1px solid var(--line); }
+.mbar { width: 16px; min-height: 2px; border-radius: 4px 4px 0 0; }
+.mbar.inc { background: var(--inc); } .mbar.exp { background: var(--exp); }
+.mlabel { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.top5 { margin: 0; padding: 0; list-style: none; }
+.top5 li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.top5 li:last-child { border-bottom: 0; }
+@media (max-width: 560px) {
+  .card .value { font-size: 20px; }
+  .hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>💰 Quản lý chi tiêu</h1>
+  <div>
+    <label for="period" style="display:inline;margin-right:6px">Kỳ xem</label>
+    <select id="period"></select>
+  </div>
+</header>
+
+<main>
+  <section class="cards" aria-label="Tổng quan">
+    <div class="card"><div class="label">Tổng thu</div><div class="value inc" id="sumInc">0 ₫</div></div>
+    <div class="card"><div class="label">Tổng chi</div><div class="value exp" id="sumExp">0 ₫</div><div class="sub" id="avgDay"></div></div>
+    <div class="card"><div class="label">Số dư</div><div class="value" id="sumBal">0 ₫</div><div class="sub" id="ratio"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="formTitle">Thêm giao dịch</h2>
+    <form id="form" autocomplete="off" novalidate>
+      <div class="formgrid">
+        <div>
+          <label id="kindLabel">Loại</label>
+          <div class="seg" role="radiogroup" aria-labelledby="kindLabel">
+            <input type="radio" name="kind" id="kExp" value="expense" checked><label for="kExp">Chi</label>
+            <input type="radio" name="kind" id="kInc" value="income"><label for="kInc">Thu</label>
+          </div>
+        </div>
+        <div>
+          <label for="amount">Số tiền (50000, 50k, 2tr)</label>
+          <input type="text" id="amount" inputmode="text" placeholder="VD: 50k" required>
+        </div>
+        <div>
+          <label for="category">Danh mục</label>
+          <input type="text" id="category" list="cats" maxlength="50" placeholder="VD: Ăn uống" required>
+          <datalist id="cats"></datalist>
+        </div>
+        <div>
+          <label for="date">Ngày</label>
+          <input type="date" id="date" required>
+        </div>
+        <div>
+          <label for="note">Ghi chú</label>
+          <input type="text" id="note" maxlength="200" placeholder="Không bắt buộc">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="submitBtn">Thêm</button>
+        <button type="button" class="btn" id="cancelBtn" hidden>Hủy sửa</button>
+      </div>
+      <p id="msg" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <h2>Giao dịch <span class="muted" id="count" style="font-weight:400;font-size:14px"></span></h2>
+      <input type="search" id="q" placeholder="Tìm theo danh mục, ghi chú…" aria-label="Tìm kiếm">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Ngày</th><th>Loại</th><th>Danh mục</th><th class="hide-sm">Ghi chú</th><th class="num">Số tiền</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>Chưa có giao dịch nào.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Thống kê <span class="muted" id="statsScope" style="font-weight:400;font-size:14px"></span></h2>
+    <div id="stats"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const nf = new Intl.NumberFormat("vi-VN");
+const money = (n) => nf.format(n) + " ₫";
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dmy = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
+const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const dayNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
+
+let items = [];
+let period = "";
+let editingId = null;
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra");
+  return data;
+}
+
+function parseAmount(input) {
+  let s = input.trim().toLowerCase().replace(/[\s.,_]/g, "");
+  let mult = 1;
+  if (s.endsWith("tr")) { mult = 1e6; s = s.slice(0, -2); }
+  else if (s.endsWith("k")) { mult = 1e3; s = s.slice(0, -1); }
+  if (!/^\d+$/.test(s)) return null;
+  const v = Number(s) * mult;
+  return v > 0 && Number.isSafeInteger(v) ? v : null;
+}
+
+function say(text, good) {
+  const m = $("#msg");
+  m.textContent = text;
+  m.className = good ? "okmsg" : "";
+}
+
+// ── Lọc ──
+const inPeriod = () => items.filter((t) => t.date.startsWith(period));
+
+function renderPeriods() {
+  const years = new Set(), months = new Set();
+  items.forEach((t) => { years.add(t.date.slice(0, 4)); months.add(t.date.slice(0, 7)); });
+  const opts = [""];
+  [...years].sort().reverse().forEach((y) => {
+    opts.push(y);
+    [...months].filter((m) => m.startsWith(y)).sort().reverse().forEach((m) => opts.push(m));
+  });
+  if (!opts.includes(period)) period = "";
+  $("#period").innerHTML = opts.map((o) => {
+    const label = o === "" ? "Tất cả thời gian" : o.length === 4 ? "Năm " + o : "   Tháng " + o.slice(5) + "/" + o.slice(0, 4);
+    return `<option value="${esc(o)}">${esc(label)}</option>`;
+  }).join("");
+  $("#period").value = period;
+}
+
+function renderCategories() {
+  const seen = new Map();
+  items.forEach((t) => { const k = t.category.toLowerCase(); if (!seen.has(k)) seen.set(k, t.category); });
+  $("#cats").innerHTML = [...seen.values()].sort().map((c) => `<option value="${esc(c)}">`).join("");
+}
+
+// ── Tổng quan ──
+function renderSummary(rows) {
+  let inc = 0, exp = 0;
+  rows.forEach((t) => { if (t.kind === "income") inc += t.amount; else exp += t.amount; });
+  $("#sumInc").textContent = money(inc);
+  $("#sumExp").textContent = money(exp);
+  const bal = inc - exp;
+  const b = $("#sumBal");
+  b.textContent = (bal > 0 ? "+" : "") + money(bal);
+  b.className = "value " + (bal > 0 ? "inc" : bal < 0 ? "exp" : "");
+  $("#ratio").textContent = inc > 0 ? "Chi bằng " + ((exp / inc) * 100).toFixed(1) + "% thu" : "";
+  if (exp > 0 && rows.length) {
+    const days = rows.map((t) => dayNum(t.date));
+    const span = Math.max(...days) - Math.min(...days) + 1;
+    $("#avgDay").textContent = "Trung bình " + money(Math.round(exp / span)) + "/ngày";
+  } else {
+    $("#avgDay").textContent = "";
+  }
+}
+
+// ── Bảng ──
+function renderTable(rows) {
+  const q = $("#q").value.trim().toLowerCase();
+  const shown = rows
+    .filter((t) => !q || t.category.toLowerCase().includes(q) || t.note.toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  $("#count").textContent = "(" + shown.length + ")";
+  $("#empty").hidden = shown.length > 0;
+  $("#empty").textContent = items.length === 0 ? "Chưa có giao dịch nào. Hãy thêm giao dịch đầu tiên ở trên." : "Không có giao dịch khớp.";
+  $("#rows").innerHTML = shown.map((t) => {
+    const sign = t.kind === "income" ? "+" : "−";
+    return `<tr class="${t.id === editingId ? "editing" : ""}">
+      <td>${dmy(t.date)}</td>
+      <td><span class="badge ${t.kind}">${t.kind === "income" ? "Thu" : "Chi"}</span></td>
+      <td>${esc(t.category)}</td>
+      <td class="hide-sm muted">${esc(t.note)}</td>
+      <td class="num ${t.kind === "income" ? "inc" : "exp"}">${sign}${nf.format(t.amount)}</td>
+      <td class="act">
+        <button class="btn small" data-act="edit" data-id="${t.id}">Sửa</button>
+        <button class="btn small danger" data-act="del" data-id="${t.id}">Xóa</button>
+      </td></tr>`;
+  }).join("");
+}
+
+// ── Thống kê ──
+function catBlock(rows, kind, title) {
+  const m = new Map();
+  let total = 0;
+  rows.forEach((t) => {
+    if (t.kind !== kind) return;
+    const k = t.category.toLowerCase();
+    const e = m.get(k) || { name: t.category, sum: 0 };
+    e.sum += t.amount; total += t.amount; m.set(k, e);
+  });
+  if (!total) return "";
+  const list = [...m.values()].sort((a, b) => b.sum - a.sum);
+  return `<div class="block"><h3>${title}</h3>` + list.map((e) => {
+    const p = (e.sum / total) * 100;
+    return `<div class="bar-row"><span class="bar-name" title="${esc(e.name)}">${esc(e.name)}</span>
+      <span class="bar-track"><span class="bar-fill ${kind}" style="width:${Math.max(p, 1).toFixed(1)}%"></span></span>
+      <span class="bar-val">${money(e.sum)} · ${p.toFixed(1)}%</span></div>`;
+  }).join("") + "</div>";
+}
+
+function monthBlock(rows) {
+  const m = new Map();
+  rows.forEach((t) => {
+    const k = t.date.slice(0, 7);
+    const e = m.get(k) || { inc: 0, exp: 0 };
+    e[t.kind === "income" ? "inc" : "exp"] += t.amount; m.set(k, e);
+  });
+  if (m.size < 2) return "";
+  const keys = [...m.keys()].sort();
+  const max = Math.max(1, ...keys.map((k) => Math.max(m.get(k).inc, m.get(k).exp)));
+  const cols = keys.map((k) => {
+    const e = m.get(k);
+    return `<div class="mcol"><div class="mbars">
+      <span class="mbar inc" style="height:${(e.inc / max) * 100}%" title="Thu ${money(e.inc)}"></span>
+      <span class="mbar exp" style="height:${(e.exp / max) * 100}%" title="Chi ${money(e.exp)}"></span></div>
+      <div class="mlabel">${k.slice(5)}/${k.slice(2, 4)}</div></div>`;
+  }).join("");
+  const trs = keys.slice().reverse().map((k) => {
+    const e = m.get(k), d = e.inc - e.exp;
+    return `<tr><td>${k.slice(5)}/${k.slice(0, 4)}</td><td class="num inc">${nf.format(e.inc)}</td>
+      <td class="num exp">${nf.format(e.exp)}</td><td class="num ${d >= 0 ? "inc" : "exp"}">${d > 0 ? "+" : ""}${nf.format(d)}</td></tr>`;
+  }).join("");
+  return `<div class="block"><h3>Theo tháng</h3>
+    <div class="legend"><span><i style="background:var(--inc)"></i>Thu</span><span><i style="background:var(--exp)"></i>Chi</span></div>
+    <div class="mchart">${cols}</div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Tháng</th><th class="num">Thu</th><th class="num">Chi</th><th class="num">Chênh lệch</th></tr></thead><tbody>${trs}</tbody></table></div></div>`;
+}
+
+function topBlock(rows) {
+  const top = rows.filter((t) => t.kind === "expense").sort((a, b) => b.amount - a.amount).slice(0, 5);
+  if (!top.length) return "";
+  return `<div class="block"><h3>Top ${top.length} khoản chi lớn nhất</h3><ol class="top5" style="list-style:none">` +
+    top.map((t) => `<li><span>${dmy(t.date)} · ${esc(t.category)}${t.note ? ' <span class="muted">— ' + esc(t.note) + "</span>" : ""}</span>
+      <strong class="exp">${money(t.amount)}</strong></li>`).join("") + "</ol></div>";
+}
+
+function renderStats(rows) {
+  $("#statsScope").textContent = period ? "(" + (period.length === 4 ? "năm " + period : "tháng " + period.slice(5) + "/" + period.slice(0, 4)) + ")" : "(tất cả thời gian)";
+  if (!rows.length) { $("#stats").innerHTML = '<div class="empty">Chưa có dữ liệu trong kỳ này.</div>'; return; }
+  const left = catBlock(rows, "expense", "Chi theo danh mục") + catBlock(rows, "income", "Thu theo danh mục");
+  const right = monthBlock(rows) + topBlock(rows);
+  $("#stats").innerHTML = `<div class="grid2"><div>${left}</div><div>${right}</div></div>`;
+}
+
+function render() {
+  renderPeriods();
+  renderCategories();
+  const rows = inPeriod();
+  renderSummary(rows);
+  renderTable(rows);
+  renderStats(rows);
+}
+
+// ── Form ──
+function resetForm() {
+  editingId = null;
+  $("#amount").value = ""; $("#category").value = ""; $("#note").value = "";
+  $("#formTitle").textContent = "Thêm giao dịch";
+  $("#submitBtn").textContent = "Thêm";
+  $("#cancelBtn").hidden = true;
+}
+
+function startEdit(id) {
+  const t = items.find((x) => x.id === id);
+  if (!t) return;
+  editingId = id;
+  (t.kind === "income" ? $("#kInc") : $("#kExp")).checked = true;
+  $("#amount").value = String(t.amount);
+  $("#category").value = t.category;
+  $("#date").value = t.date;
+  $("#note").value = t.note;
+  $("#formTitle").textContent = "Sửa giao dịch #" + id;
+  $("#submitBtn").textContent = "Lưu thay đổi";
+  $("#cancelBtn").hidden = false;
+  say("");
+  render();
+  $("#form").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("#amount").focus();
+}
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const amount = parseAmount($("#amount").value);
+  const category = $("#category").value.trim();
+  const date = $("#date").value;
+  if (amount === null) return say("Số tiền không hợp lệ (nhập số dương, VD: 50000, 50k, 2tr).");
+  if (!category) return say("Vui lòng nhập danh mục.");
+  if (!date) return say("Vui lòng chọn ngày.");
+  const payload = {
+    kind: document.querySelector('input[name="kind"]:checked').value,
+    amount, category, date, note: $("#note").value.trim(),
+  };
+  try {
+    if (editingId === null) {
+      await api("POST", "/api/transactions", payload);
+      say("Đã thêm giao dịch.", true);
+    } else {
+      await api("PUT", "/api/transactions/" + editingId, payload);
+      say("Đã cập nhật giao dịch.", true);
+    }
+    resetForm();
+    await load();
+    $("#amount").focus();
+  } catch (err) { say(err.message); }
+});
+
+$("#cancelBtn").addEventListener("click", () => { resetForm(); say(""); render(); });
+$("#period").addEventListener("change", (e) => { period = e.target.value; render(); });
+$("#q").addEventListener("input", () => renderTable(inPeriod()));
+
+$("#rows").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  if (btn.dataset.act === "edit") return startEdit(id);
+  const t = items.find((x) => x.id === id);
+  if (!t) return;
+  if (!confirm(`Xóa giao dịch ${dmy(t.date)} · ${t.category} · ${money(t.amount)}?`)) return;
+  try {
+    await api("DELETE", "/api/transactions/" + id);
+    if (editingId === id) resetForm();
+    say("Đã xóa giao dịch.", true);
+    await load();
+  } catch (err) { say(err.message); }
+});
+
+async function load() {
+  try {
+    items = await api("GET", "/api/transactions");
+    render();
+  } catch (err) { say("Không tải được dữ liệu: " + err.message); }
+}
+
+$("#date").value = todayISO();
+load();
+</script>
+</body>
+</html>
