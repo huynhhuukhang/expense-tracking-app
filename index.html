@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quản lý chi tiêu</title>
+<title>Quản lý chi tiêu & Todo</title>
 <style>
 :root {
   --bg: #f4f6f9; --card: #ffffff; --text: #1b2230; --muted: #667085; --line: #e2e6ee;
   --inc: #1b7f5c; --inc-bg: #e3f4ec; --exp: #c2410c; --exp-bg: #fdeae0;
+  --warn: #b54708; --warn-bg: #fef0c7;
   --accent: #2f5bd8; --accent-text: #ffffff; --danger: #b42318;
   --shadow: 0 1px 2px rgba(16, 24, 40, .06);
 }
@@ -15,6 +16,7 @@
   :root {
     --bg: #11151d; --card: #1a2030; --text: #e8ebf3; --muted: #9aa4b8; --line: #2a3246;
     --inc: #4fcf9f; --inc-bg: #173a2e; --exp: #f59368; --exp-bg: #432316;
+    --warn: #fdb022; --warn-bg: #3f2b09;
     --accent: #7c9bff; --accent-text: #0e1422; --danger: #ff8f84;
     --shadow: none;
   }
@@ -28,9 +30,16 @@ body {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   max-width: 1040px; margin: 0 auto; padding: 20px 16px 8px;
 }
+.top-left { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 h1 { font-size: 22px; margin: 0; }
 h2 { font-size: 17px; margin: 0 0 12px; }
 h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.tabs { display: inline-flex; gap: 6px; background: var(--card); border: 1px solid var(--line); padding: 4px; border-radius: 10px; }
+.tab-btn {
+  padding: 6px 14px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.tab-btn.active { background: var(--accent); color: var(--accent-text); }
 main { max-width: 1040px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 16px; }
 .panel, .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -69,8 +78,8 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .btn.small { padding: 4px 10px; font-size: 13px; }
 .btn.danger { color: var(--danger); }
 .btn:hover { filter: brightness(.96); }
-#msg { margin: 10px 0 0; min-height: 1.4em; color: var(--danger); font-size: 14px; }
-#msg.okmsg { color: var(--inc); }
+#msg, #todoMsg { margin: 10px 0 0; min-height: 1.4em; color: var(--danger); font-size: 14px; }
+#msg.okmsg, #todoMsg.okmsg { color: var(--inc); }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .row h2 { margin: 0; }
 .row input[type=search] { max-width: 280px; }
@@ -84,6 +93,9 @@ tr.editing td { background: color-mix(in srgb, var(--accent) 10%, transparent); 
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .badge.income { background: var(--inc-bg); color: var(--inc); }
 .badge.expense { background: var(--exp-bg); color: var(--exp); }
+.badge.high { background: var(--warn-bg); color: var(--warn); }
+.badge.normal { background: var(--line); color: var(--text); }
+.badge.low { background: var(--inc-bg); color: var(--inc); }
 .muted { color: var(--muted); }
 .empty { padding: 24px 0; text-align: center; color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
@@ -105,6 +117,22 @@ tr.editing td { background: color-mix(in srgb, var(--accent) 10%, transparent); 
 .top5 { margin: 0; padding: 0; list-style: none; }
 .top5 li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .top5 li:last-child { border-bottom: 0; }
+
+/* Todo styles */
+.todo-form { display: grid; grid-template-columns: 1fr 150px 160px auto; gap: 10px; align-items: end; }
+@media (max-width: 680px) { .todo-form { grid-template-columns: 1fr; } }
+.todo-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.todo-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+}
+.todo-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.todo-title { word-break: break-word; }
+.todo-item.done .todo-title { text-decoration: line-through; color: var(--muted); }
+.todo-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
 @media (max-width: 560px) {
   .card .value { font-size: 20px; }
   .hide-sm { display: none; }
@@ -113,14 +141,20 @@ tr.editing td { background: color-mix(in srgb, var(--accent) 10%, transparent); 
 </head>
 <body>
 <header class="top">
-  <h1>💰 Quản lý chi tiêu</h1>
-  <div>
+  <div class="top-left">
+    <h1>💰 Quản lý chi tiêu & Todo</h1>
+    <nav class="tabs" role="tablist" aria-label="Chuyển chức năng">
+      <button type="button" class="tab-btn active" data-tab="expense" role="tab" aria-selected="true">Chi tiêu</button>
+      <button type="button" class="tab-btn" data-tab="todo" role="tab" aria-selected="false">Todo List</button>
+    </nav>
+  </div>
+  <div id="periodBox">
     <label for="period" style="display:inline;margin-right:6px">Kỳ xem</label>
     <select id="period"></select>
   </div>
 </header>
 
-<main>
+<main id="tab-expense">
   <section class="cards" aria-label="Tổng quan">
     <div class="card"><div class="label">Tổng thu</div><div class="value inc" id="sumInc">0 ₫</div></div>
     <div class="card"><div class="label">Tổng chi</div><div class="value exp" id="sumExp">0 ₫</div><div class="sub" id="avgDay"></div></div>
@@ -186,6 +220,50 @@ tr.editing td { background: color-mix(in srgb, var(--accent) 10%, transparent); 
   </section>
 </main>
 
+<main id="tab-todo" hidden>
+  <section class="panel">
+    <h2 id="todoFormTitle">Thêm công việc</h2>
+    <form class="todo-form" id="todoForm" autocomplete="off">
+      <div>
+        <label for="todoTitle">Việc cần làm</label>
+        <input type="text" id="todoTitle" placeholder="VD: Ôn lại Go net/http" maxlength="200" required>
+      </div>
+      <div>
+        <label for="todoPriority">Mức ưu tiên</label>
+        <select id="todoPriority">
+          <option value="normal">Bình thường</option>
+          <option value="high">Cao</option>
+          <option value="low">Thấp</option>
+        </select>
+      </div>
+      <div>
+        <label for="todoDue">Hạn chót</label>
+        <input type="date" id="todoDue">
+      </div>
+      <button type="submit" class="btn primary" id="todoSubmitBtn">Thêm</button>
+    </form>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center" id="todoEditBar" hidden>
+      <span class="muted" id="todoEditLabel" style="font-size:13px"></span>
+      <button type="button" class="btn small" id="todoCancelBtn">Hủy sửa</button>
+    </div>
+    <p id="todoMsg" role="alert"></p>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <div class="filters" role="group" aria-label="Bộ lọc trạng thái">
+        <button type="button" class="btn small active" data-filter="all">Tất cả</button>
+        <button type="button" class="btn small" data-filter="active">Đang làm</button>
+        <button type="button" class="btn small" data-filter="done">Hoàn thành</button>
+      </div>
+      <input type="search" id="todoSearch" placeholder="Tìm công việc…" aria-label="Tìm công việc">
+    </div>
+    <div class="muted" style="font-size:13px" id="todoSummary"></div>
+    <ul class="todo-list" id="todoList"></ul>
+    <div class="empty" id="todoEmpty" hidden>Không có công việc nào.</div>
+  </section>
+</main>
+
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
@@ -199,6 +277,25 @@ const dayNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.sl
 let items = [];
 let period = "";
 let editingId = null;
+
+let todos = [];
+let todoFilter = "all";
+let todoEditingId = null;
+
+// ── Tab switching ──
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    $("#tab-expense").hidden = tab !== "expense";
+    $("#tab-todo").hidden = tab !== "todo";
+    $("#periodBox").hidden = tab !== "expense";
+  });
+});
 
 async function api(method, url, body) {
   const res = await fetch(url, {
@@ -227,7 +324,13 @@ function say(text, good) {
   m.className = good ? "okmsg" : "";
 }
 
-// ── Lọc ──
+function sayTodo(text, good) {
+  const m = $("#todoMsg");
+  m.textContent = text;
+  m.className = good ? "okmsg" : "";
+}
+
+// ── Expense logic ──
 const inPeriod = () => items.filter((t) => t.date.startsWith(period));
 
 function renderPeriods() {
@@ -252,7 +355,6 @@ function renderCategories() {
   $("#cats").innerHTML = [...seen.values()].sort().map((c) => `<option value="${esc(c)}">`).join("");
 }
 
-// ── Tổng quan ──
 function renderSummary(rows) {
   let inc = 0, exp = 0;
   rows.forEach((t) => { if (t.kind === "income") inc += t.amount; else exp += t.amount; });
@@ -272,7 +374,6 @@ function renderSummary(rows) {
   }
 }
 
-// ── Bảng ──
 function renderTable(rows) {
   const q = $("#q").value.trim().toLowerCase();
   const shown = rows
@@ -296,7 +397,6 @@ function renderTable(rows) {
   }).join("");
 }
 
-// ── Thống kê ──
 function catBlock(rows, kind, title) {
   const m = new Map();
   let total = 0;
@@ -369,7 +469,6 @@ function render() {
   renderStats(rows);
 }
 
-// ── Form ──
 function resetForm() {
   editingId = null;
   $("#amount").value = ""; $("#category").value = ""; $("#note").value = "";
@@ -449,8 +548,148 @@ async function load() {
   } catch (err) { say("Không tải được dữ liệu: " + err.message); }
 }
 
+// ── Todo logic ──
+function resetTodoEdit() {
+  todoEditingId = null;
+  $("#todoTitle").value = "";
+  $("#todoPriority").value = "normal";
+  $("#todoDue").value = "";
+  $("#todoFormTitle").textContent = "Thêm công việc";
+  $("#todoSubmitBtn").textContent = "Thêm";
+  $("#todoEditBar").hidden = true;
+}
+
+function priorityBadge(p) {
+  if (p === "high") return `<span class="badge high">Cao</span>`;
+  if (p === "low") return `<span class="badge low">Thấp</span>`;
+  return `<span class="badge normal">Bình thường</span>`;
+}
+
+function renderTodos() {
+  const q = $("#todoSearch").value.trim().toLowerCase();
+  const filtered = todos.filter((t) => {
+    if (todoFilter === "active" && t.done) return false;
+    if (todoFilter === "done" && !t.done) return false;
+    if (q && !t.title.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const doneCount = todos.filter((t) => t.done).length;
+  $("#todoSummary").textContent = `Hoàn thành ${doneCount}/${todos.length} việc (đang hiển thị ${filtered.length})`;
+  $("#todoEmpty").hidden = filtered.length > 0;
+
+  $("#todoList").innerHTML = filtered.map((t) => `
+    <li class="todo-item ${t.done ? "done" : ""}">
+      <div class="todo-left">
+        <input type="checkbox" ${t.done ? "checked" : ""} data-act="toggle" data-id="${t.id}" aria-label="Đánh dấu hoàn thành">
+        <div>
+          <div class="todo-title">${esc(t.title)}</div>
+          <div class="muted" style="font-size:12px">
+            ${priorityBadge(t.priority)}
+            ${t.due_date ? ` · Hạn: ${esc(dmy(t.due_date))}` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="todo-actions">
+        <button type="button" class="btn small" data-act="edit" data-id="${t.id}">Sửa</button>
+        <button type="button" class="btn small danger" data-act="del" data-id="${t.id}">Xóa</button>
+      </div>
+    </li>
+  `).join("");
+}
+
+$("#todoForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("#todoTitle").value.trim();
+  const priority = $("#todoPriority").value;
+  const due_date = $("#todoDue").value;
+  if (!title) return sayTodo("Vui lòng nhập tên công việc.");
+
+  try {
+    if (todoEditingId === null) {
+      await api("POST", "/api/todos", { title, priority, due_date, done: false });
+      sayTodo("Đã thêm công việc.", true);
+    } else {
+      const current = todos.find((x) => x.id === todoEditingId);
+      await api("PUT", `/api/todos/${todoEditingId}`, {
+        title,
+        priority,
+        due_date,
+        done: current ? current.done : false,
+      });
+      sayTodo("Đã cập nhật công việc.", true);
+    }
+    resetTodoEdit();
+    await loadTodos();
+    $("#todoTitle").focus();
+  } catch (err) {
+    sayTodo(err.message);
+  }
+});
+
+$("#todoCancelBtn").addEventListener("click", () => { resetTodoEdit(); sayTodo(""); });
+$("#todoSearch").addEventListener("input", renderTodos);
+
+document.querySelectorAll(".filters button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filters button").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    todoFilter = btn.dataset.filter;
+    renderTodos();
+  });
+});
+
+$("#todoList").addEventListener("click", async (e) => {
+  const target = e.target.closest("[data-act]");
+  if (!target) return;
+  const id = Number(target.dataset.id);
+  const act = target.dataset.act;
+  const item = todos.find((x) => x.id === id);
+  if (!item) return;
+
+  try {
+    if (act === "toggle") {
+      await api("PUT", `/api/todos/${id}`, {
+        title: item.title,
+        priority: item.priority,
+        due_date: item.due_date,
+        done: !item.done,
+      });
+      await loadTodos();
+    } else if (act === "edit") {
+      todoEditingId = id;
+      $("#todoTitle").value = item.title;
+      $("#todoPriority").value = item.priority || "normal";
+      $("#todoDue").value = item.due_date || "";
+      $("#todoFormTitle").textContent = `Sửa công việc #${id}`;
+      $("#todoSubmitBtn").textContent = "Lưu";
+      $("#todoEditBar").hidden = false;
+      $("#todoEditLabel").textContent = `Đang sửa #${id}`;
+      sayTodo("");
+      $("#todoTitle").focus();
+    } else if (act === "del") {
+      await api("DELETE", `/api/todos/${id}`);
+      if (todoEditingId === id) resetTodoEdit();
+      sayTodo("Đã xóa công việc.", true);
+      await loadTodos();
+    }
+  } catch (err) {
+    sayTodo(err.message);
+  }
+});
+
+async function loadTodos() {
+  try {
+    todos = await api("GET", "/api/todos");
+    renderTodos();
+  } catch (err) {
+    sayTodo("Không tải được danh sách todo: " + err.message);
+  }
+}
+
 $("#date").value = todayISO();
 load();
+loadTodos();
 </script>
 </body>
 </html>
